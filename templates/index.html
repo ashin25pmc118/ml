@@ -9,31 +9,56 @@
         .container { background-color: white; max-width: 900px; margin: auto; padding: 30px; border-radius: 10px; box-shadow: 0px 4px 10px rgba(0,0,0,0.1); }
         .form-group { margin: 20px 0; }
         select { padding: 10px; font-size: 16px; margin: 0 10px; width: 200px;}
+        input[type="number"] { padding: 10px; font-size: 16px; margin: 0 10px; width: 200px; border: 1px solid #ccc; border-radius: 5px; }
         button { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;}
         button:hover { background-color: #0056b3; }
         .btn-secondary { background-color: #6c757d; margin-top: 20px;}
         .btn-secondary:hover { background-color: #5a6268; }
+        .btn-success { background-color: #28a745; }
+        .btn-success:hover { background-color: #1e7e34; }
         .error { color: red; font-weight: bold; }
         .results { margin-top: 30px; }
         img { max-width: 100%; height: auto; border: 1px solid #ccc; margin-top: 20px; border-radius: 5px;}
-        
-        /* New Table Styles */
+
+        /* Table Styles */
         .table-container { overflow-x: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 5px; }
         table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
         th, td { border-bottom: 1px solid #ddd; padding: 10px; }
         th { background-color: #007bff; color: white; }
         tr:nth-child(even) { background-color: #f2f2f2; }
+
+        /* Prediction Box */
+        .predict-box {
+            background-color: #f0f8ff;
+            border: 2px solid #007bff;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+        .predict-box h3 { color: #007bff; margin-bottom: 15px; }
+        .predict-result {
+            background-color: #d4edda;
+            border: 1px solid #28a745;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 18px;
+            color: #155724;
+        }
+        .predict-result strong { font-size: 22px; }
+        .input-hint { color: #6c757d; font-size: 13px; margin-top: 5px; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <h1>Custom Linear Regression Analyzer</h1>
-    
+
     {% if error_msg %}
         <p class="error">{{ error_msg }}</p>
     {% endif %}
 
+    {# ===== STEP 1: Upload CSV ===== #}
     {% if step == 1 %}
         <p>Upload a CSV file to get started.</p>
         <form method="POST" enctype="multipart/form-data">
@@ -44,10 +69,11 @@
         </form>
     {% endif %}
 
+    {# ===== STEP 2: Select Columns ===== #}
     {% if step == 2 %}
         <h3 style="color: #28a745;">File uploaded successfully!</h3>
         <p>Here is a preview of the first 10 rows of your dataset:</p>
-        
+
         <div class="table-container">
             <table>
                 <thead>
@@ -79,7 +105,7 @@
                     {% endfor %}
                 </select>
             </div>
-            
+
             <div class="form-group">
                 <label for="y_var"><strong>Dependent Variable (Y):</strong></label>
                 <select name="y_var" id="y_var" required>
@@ -88,20 +114,58 @@
                     {% endfor %}
                 </select>
             </div>
-            
+
             <button type="submit">Generate Regression Model</button>
         </form>
     {% endif %}
 
+    {# ===== STEP 3: Results + Direct Value Prediction ===== #}
     {% if step == 3 %}
         <div class="results">
             <h2>Analysis Results</h2>
-            <p><strong>Model Accuracy (R² Score):</strong> {{ accuracy }}%</p>
-            
+
+            {% if accuracy %}
+                <p><strong>Model Accuracy (R² Score):</strong> {{ accuracy }}%</p>
+            {% endif %}
+
+            {% if x_var and y_var %}
+                <p><strong>X (Independent):</strong> {{ x_var }} &nbsp;|&nbsp; <strong>Y (Dependent):</strong> {{ y_var }}</p>
+            {% endif %}
+
             {% if plot_url %}
                 <img src="data:image/png;base64,{{ plot_url }}" alt="Scatter Plot with Regression Line">
             {% endif %}
-            
+
+            {# --- Prediction Input Box --- #}
+            <div class="predict-box">
+                <h3>🔮 Predict a Value</h3>
+                <p>Enter a value for <strong>{{ x_var }}</strong> to predict the corresponding <strong>{{ y_var }}</strong>.</p>
+
+                <form method="POST">
+                    <div class="form-group">
+                        <label for="predict_value"><strong>Enter value for {{ x_var }}:</strong></label><br>
+                        <input
+                            type="number"
+                            name="predict_value"
+                            id="predict_value"
+                            step="any"
+                            placeholder="e.g. 5.5"
+                            value="{{ input_val if input_val is defined else '' }}"
+                            required
+                        >
+                        <p class="input-hint">Type any numeric value and click Predict.</p>
+                    </div>
+                    <button type="submit" class="btn-success">Predict</button>
+                </form>
+
+                {% if prediction is defined and prediction != None %}
+                    <div class="predict-result">
+                        When <strong>{{ x_var }}</strong> = <strong>{{ input_val }}</strong>,
+                        predicted <strong>{{ y_var }}</strong> = <strong>{{ prediction }}</strong>
+                    </div>
+                {% endif %}
+            </div>
+
             <br>
             <a href="/"><button class="btn-secondary">Start Over with New File</button></a>
         </div>
